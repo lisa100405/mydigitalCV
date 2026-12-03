@@ -36,6 +36,22 @@ def baca(path):
         return f.read()
 
 
+def cari_file(path):
+    """Cari file meski beda huruf besar/kecil (mis. .PNG vs .png)."""
+    if os.path.isfile(path):
+        return path
+
+    folder, nama = os.path.split(path)
+    folder = folder or "."
+
+    if os.path.isdir(folder):
+        for f in os.listdir(folder):
+            if f.lower() == nama.lower():
+                return os.path.join(folder, f)
+
+    return None
+
+
 def data_uri(path):
     mime = mimetypes.guess_type(path)[0] or "application/octet-stream"
 
@@ -298,12 +314,10 @@ def bangun_halaman():
     ))
 
     for path in paths:
-        if os.path.isfile(path):
-            files[path] = data_uri(path)
-        else:
-            st.warning(
-                f"File sertifikat/gambar tidak ditemukan: {path}"
-            )
+        asli = cari_file(path)
+
+        if asli:
+            files[path] = data_uri(asli)
 
     kamus = (
         "const FILES = "
@@ -364,9 +378,10 @@ def bangun_halaman():
     # 5. Menanam gambar biasa ke dalam HTML
     def ganti_src(match):
         path = match.group(1)
+        asli = cari_file(path)
 
-        if os.path.isfile(path):
-            return f'src="{data_uri(path)}"'
+        if asli:
+            return f'src="{data_uri(asli)}"'
 
         return match.group(0)
 
