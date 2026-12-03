@@ -213,73 +213,36 @@ EXTRA = r"""
 :root{
   --navy:#0b1f3a; --navy2:#16325c; --yellow:#facc15; --yellow2:#f5b700; --cream:#fffdf5;
 }
-html{scroll-behavior:smooth}
 body{
-  font-family:'Poppins',sans-serif !important;
-  color:var(--navy) !important;
-  background:var(--cream) !important;
-  max-width:1100px !important;
-  margin:0 auto !important;
-  padding-left:24px !important;
-  padding-right:24px !important;
+  font-family:'Poppins',sans-serif;
+  color:var(--navy);
+  background:var(--cream);
+  max-width:1100px;
+  margin:0 auto;
   box-sizing:border-box;
 }
-h1,h2,h3{font-family:'Poppins',sans-serif !important; color:var(--navy) !important; font-weight:700}
-h2{position:relative; padding-bottom:10px}
-h2::after{
-  content:""; position:absolute; left:0; bottom:0;
-  width:56px; height:4px; border-radius:4px; background:var(--yellow);
-}
-
-/* kartu */
-.card,[class*="card"]{
-  background:#fff !important;
-  border:1px solid rgba(11,31,58,.10) !important;
-  border-left:5px solid var(--yellow) !important;
-  border-radius:14px !important;
-  box-shadow:0 6px 18px rgba(11,31,58,.08) !important;
-  transition:transform .2s ease, box-shadow .2s ease;
-}
-.card:hover,[class*="card"]:hover{
-  transform:translateY(-3px);
-  box-shadow:0 12px 26px rgba(11,31,58,.14) !important;
-}
-
-/* tombol */
-button,.btn,[class*="btn"]{
-  background:var(--yellow) !important;
-  color:var(--navy) !important; border:none !important;
-  border-radius:10px !important; padding:10px 22px;
-  font-weight:600; cursor:pointer;
-  transition:transform .2s ease, background .2s ease;
-}
-button:hover,.btn:hover,[class*="btn"]:hover{
-  background:var(--yellow2) !important;
-  transform:translateY(-2px);
-}
+h1,h2,h3{font-family:'Poppins',sans-serif; color:var(--navy); font-weight:700}
 a{color:var(--navy2)}
+.btn,button{background:var(--yellow); color:var(--navy)}
+.btn:hover,button:hover{background:var(--yellow2)}
+.card{border-left:5px solid var(--yellow)}
 
-/* foto profil persegi panjang, ukuran sedang */
-.foto-rect-wrap{
-  width:100% !important;
-  max-width:260px !important;
-  height:auto !important;
-  aspect-ratio:4/5 !important;
-  border-radius:14px !important;
-  overflow:hidden;
-  margin-left:auto; margin-right:auto;
-}
+/* foto profil: hanya ukuran + bentuk, tidak menyentuh sertifikat */
 .foto-rect{
-  width:100% !important;
-  height:100% !important;
-  max-width:260px;
-  aspect-ratio:4/5 !important;
+  width:190px !important;
+  height:238px !important;
+  max-width:190px !important;
   object-fit:cover !important;
   object-position:center top !important;
   border-radius:14px !important;
   border:4px solid var(--yellow) !important;
-  box-shadow:0 10px 24px rgba(11,31,58,.25);
   box-sizing:border-box;
+}
+.foto-rect-wrap{
+  width:190px !important;
+  height:238px !important;
+  border-radius:14px !important;
+  overflow:hidden;
 }
 </style>
 
@@ -287,16 +250,19 @@ a{color:var(--navy2)}
 window.addEventListener('load', () => {
   setTimeout(() => {
     const bulat = s => /50%/.test(s) || parseFloat(s) >= 40;
-    document.querySelectorAll('img').forEach(img => {
-      if (img.getBoundingClientRect().width < 80) return;
+    const skip = '[class*="modal"],[id*="modal"],[class*="sert"],[class*="cert"],[class*="lightbox"],[class*="popup"],[data-img]';
+    for (const img of document.querySelectorAll('img')) {
+      if (img.closest(skip) || img.hasAttribute('data-img')) continue;
+      if (img.getBoundingClientRect().width < 80) continue;
       const p = img.parentElement;
       const cs = getComputedStyle(img).borderRadius;
       const ps = p ? getComputedStyle(p).borderRadius : '0';
       if (bulat(cs) || bulat(ps)) {
         img.classList.add('foto-rect');
         if (p && bulat(ps)) p.classList.add('foto-rect-wrap');
+        break;  // hanya foto profil (gambar bulat pertama)
       }
-    });
+    }
   }, 300);
 });
 </script>
