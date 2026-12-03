@@ -4,13 +4,15 @@ import mimetypes
 import os
 import re
 import json
+from pathlib import Path
+from urllib.parse import unquote
 
 import streamlit as st
 import streamlit.components.v1 as components
 
 
 # ==========================================
-# PENGATURAN HALAMAN
+# 1. PENGATURAN HALAMAN
 # ==========================================
 
 st.set_page_config(
@@ -19,13 +21,14 @@ st.set_page_config(
     layout="wide"
 )
 
+BASE_DIR = Path(__file__).resolve().parent
+
 st.markdown("""
 <style>
 .block-container {
     padding: 0 !important;
     max-width: 100% !important;
 }
-
 header[data-testid="stHeader"],
 footer {
     display: none;
@@ -35,281 +38,60 @@ footer {
 
 
 # ==========================================
-# MEMBACA FILE
+# 2. MEMBACA FILE
 # ==========================================
 
-def baca(path):
-    if not os.path.isfile(path):
-        raise FileNotFoundError(
-            f"File tidak ditemukan: {path}"
-        )
+def baca(nama):
+    path = BASE_DIR / nama
 
-    with open(path, "r", encoding="utf-8") as f:
-        return f.read()
+    if not path.is_file():
+        raise FileNotFoundError(f"File tidak ditemukan: {path}")
+
+    return path.read_text(encoding="utf-8")
 
 
 # ==========================================
-# MENGUBAH FILE MENJADI DATA URI
+# 3. MENCARI FILE GAMBAR DAN PDF
 # ==========================================
+
+def cari_file(nama):
+    if not nama:
+        return None
+
+    nama = unquote(str(nama).strip())
+
+    if nama.startswith(("http://", "https://", "data:", "blob:", "#")):
+        return None
+
+    nama = nama.split("?")[0].split("#")[0]
+    nama = nama.replace("\\", "/").lstrip("/")
+
+    kandidat = [
+        BASE_DIR / nama,
+        BASE_DIR / Path(nama).name
+    ]
+
+    for path in kandidat:
+        if path.is_file():
+            return path
+
+    return None
+
 
 def data_uri(path):
-    mime = (
-        mimetypes.guess_type(path)[0]
-        or "application/octet-stream"
-    )
+    mime = mimetypes.guess_type(str(path))[0]
+
+    if not mime:
+        mime = "application/octet-stream"
 
     with open(path, "rb") as f:
-        encoded = base64.b64encode(
-            f.read()
-        ).decode("utf-8")
+        encoded = base64.b64encode(f.read()).decode("utf-8")
 
     return f"data:{mime};base64,{encoded}"
 
 
 # ==========================================
-# HELPER JAVASCRIPT
-# ==========================================
-
-HELPER = r"""
-// Mengubah file menjadi URL yang bisa dibuka
-// oleh tombol sertifikat di tab baru.
-
-const _cache = {};
-
-function F(p) {
-
-    const d = FILES[p];
-
-    if (!d) return p;
-
-    if (!p.toLowerCase().endsWith(".pdf")) {
-        return d;
-    }
-
-    if (!_cache[p]) {
-
-        const bin = atob(d.split(",")[1]);
-
-        const bytes = new Uint8Array(bin.length);
-
-        for (let i = 0; i < bin.length; i++) {
-            bytes[i] = bin.charCodeAt(i);
-        }
-
-        const blob = new Blob(
-            [bytes],
-            { type: "application/pdf" }
-        );
-
-        _cache[p] = URL.createObjectURL(blob);
-    }
-
-    return _cache[p];
-}
-
-
-// ==========================================
-// PDF PREVIEW MENGGUNAKAN PDF.JS
-// ==========================================
-
-function buatPreviewPDF(p) {
-
-    const d = FILES[p];
-
-    if (!d) {
-        return "";
-    }
-
-    const base64 = d.split(",")[1];
-
-    const viewer = `
-
-    <!DOCTYPE html>
-
-    <html>
-    <head>
-
-        <meta charset="UTF-8">
-
-        <meta name="viewport"
-              content="width=device-width, initial-scale=1">
-
-        <style>
-
-            * {
-                box-sizing: border-box;
-            }
-
-            html, body {
-                margin: 0;
-                padding: 0;
-                width: 100%;
-                height: 100%;
-                background: #eeeeee;
-                font-family: Arial, sans-serif;
-            }
-
-            body {
-                overflow-y: auto;
-                overflow-x: hidden;
-                padding: 12px;
-            }
-
-            #pdf-container {
-                width: 100%;
-                display: flex;
-                flex-direction: column;
-                align-items: center;
-                gap: 12px;
-            }
-
-            canvas {
-                display: block;
-                width: 100%;
-                height: auto;
-                max-width: 850px;
-                background: white;
-                box-shadow: 0 2px 8px rgba(0,0,0,0.15);
-            }
-
-            #loading {
-                text-align: center;
-                color: #555;
-                padding: 25px;
-                font-size: 14px;
-            }
-
-            #error {
-                display: none;
-                background: white;
-                padding: 20px;
-                border-radius: 8px;
-                text-align: center;
-                color: #444;
-            }
-
-        </style>
-
-    </head>
-
-    <body>
-
-        <div id="loading">
-            Memuat sertifikat...
-        </div>
-
-        <div id="pdf-container"></div>
-
-        <div id="error">
-            <p>Preview sertifikat tidak dapat dimuat.</p>
-            <p>Silakan buka sertifikat di tab baru.</p>
-        </div>
-
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"><\/script>
-
-        <script>
-
-        (async function() {
-
-            try {
-
-                if (!window.pdfjsLib) {
-                    throw new Error("PDF.js tidak tersedia");
-                }
-
-                pdfjsLib.GlobalWorkerOptions.workerSrc =
-                    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-
-                const base64 = "__PDF_BASE64__";
-
-                const binary = atob(base64);
-
-                const bytes = new Uint8Array(binary.length);
-
-                for (let i = 0; i < binary.length; i++) {
-                    bytes[i] = binary.charCodeAt(i);
-                }
-
-                const pdf = await pdfjsLib.getDocument({
-                    data: bytes
-                }).promise;
-
-                const container =
-                    document.getElementById("pdf-container");
-
-                document.getElementById("loading").style.display =
-                    "none";
-
-                for (let i = 1; i <= pdf.numPages; i++) {
-
-                    const page = await pdf.getPage(i);
-
-                    const originalViewport = page.getViewport({
-                        scale: 1
-                    });
-
-                    const availableWidth =
-                        Math.max(container.clientWidth, 250);
-
-                    const scale = Math.min(
-                        availableWidth / originalViewport.width,
-                        2
-                    );
-
-                    const viewport = page.getViewport({
-                        scale: scale
-                    });
-
-                    const canvas =
-                        document.createElement("canvas");
-
-                    const context = canvas.getContext("2d");
-
-                    canvas.width = viewport.width;
-                    canvas.height = viewport.height;
-
-                    canvas.style.width = "100%";
-                    canvas.style.height = "auto";
-
-                    container.appendChild(canvas);
-
-                    await page.render({
-                        canvasContext: context,
-                        viewport: viewport
-                    }).promise;
-
-                }
-
-            } catch (error) {
-
-                console.error("PDF Preview:", error);
-
-                document.getElementById("loading").style.display =
-                    "none";
-
-                document.getElementById("error").style.display =
-                    "block";
-            }
-
-        })();
-
-        <\/script>
-
-    </body>
-    </html>
-
-    `;
-
-    return viewer.replace(
-        "__PDF_BASE64__",
-        base64
-    );
-}
-"""
-
-
-# ==========================================
-# MEMBANGUN WEBSITE
+# 4. MEMBANGUN HALAMAN
 # ==========================================
 
 def bangun_halaman():
@@ -318,66 +100,316 @@ def bangun_halaman():
     css = baca("style.css")
     js = baca("script.js")
 
-
-    # --------------------------------------
-    # 1. MEMASUKKAN CSS KE DALAM HTML
-    # --------------------------------------
-
-    pola_css = (
-        r'<link[^>]+href=["\']style\.css["\'][^>]*>'
-    )
-
-    html, jumlah_css = re.subn(
-        pola_css,
-        lambda m: "<style>\n" + css + "\n</style>",
-        html,
-        count=1
-    )
-
-    if jumlah_css == 0:
-
-        html = html.replace(
-            "</head>",
-            "<style>\n" + css + "\n</style>\n</head>"
-        )
-
-
-    # --------------------------------------
-    # 2. MENGUMPULKAN GAMBAR DAN SERTIFIKAT
-    # --------------------------------------
-
     files = {}
 
-    paths = set(
-        re.findall(
-            r'data-img=["\']([^"\']+)["\']',
-            html
-        )
+    # Mengambil semua path gambar dan sertifikat
+    pola_path = re.compile(
+        r'(?:data-img|src|poster)\s*=\s*["\']([^"\']+)["\']',
+        re.IGNORECASE
     )
 
-    for path in paths:
+    paths = set(pola_path.findall(html))
 
-        if os.path.isfile(path):
-
-            files[path] = data_uri(path)
-
-        else:
-
-            st.warning(
-                f"File tidak ditemukan: {path}"
-            )
-
-
-    kamus = (
-        "const FILES = "
-        + json.dumps(files)
-        + ";"
+    # Mengambil gambar yang digunakan di CSS
+    pola_css = re.compile(
+        r'url\(\s*["\']?([^"\')]+)["\']?\s*\)',
+        re.IGNORECASE
     )
 
+    paths.update(pola_css.findall(css))
 
-    # --------------------------------------
-    # 3. MEMPERBAIKI PEMANGGILAN GAMBAR
-    # --------------------------------------
+    # Memasukkan semua file lokal ke dalam FILES
+    for nama in paths:
+
+        path = cari_file(nama)
+
+        if path:
+            files[nama] = data_uri(path)
+
+            # Alternatif nama tanpa awalan folder
+            files[Path(nama).name] = data_uri(path)
+
+    # ======================================
+    # 5. MEMPERBAIKI GAMBAR HTML
+    # ======================================
+
+    def ganti_gambar(match):
+
+        atribut = match.group(1)
+        nama = match.group(2)
+
+        path = cari_file(nama)
+
+        if path:
+            return f'{atribut}="{data_uri(path)}"'
+
+        return match.group(0)
+
+    html = re.sub(
+        r'\b(src|poster)\s*=\s*["\']([^"\']+)["\']',
+        ganti_gambar,
+        html,
+        flags=re.IGNORECASE
+    )
+
+    # ======================================
+    # 6. MEMPERBAIKI GAMBAR CSS
+    # ======================================
+
+    def ganti_background(match):
+
+        nama = match.group(1).strip()
+        path = cari_file(nama)
+
+        if path:
+            return f'url("{data_uri(path)}")'
+
+        return match.group(0)
+
+    css = pola_css.sub(ganti_background, css)
+
+    # ======================================
+    # 7. FOTO PROFIL MENJADI PERSEGI
+    # ======================================
+
+    css += """
+    
+    /* Foto profil berbentuk persegi */
+
+    img.profile-img,
+    img.profile-image,
+    img.profile-photo,
+    img.profile-picture,
+    img.foto-profil,
+    img.foto-profile,
+    #profile-img,
+    #profile-photo,
+    #profile-picture,
+    img[alt*="profil" i],
+    img[alt*="profile" i],
+    img[alt*="Lisa" i] {
+
+        width: 180px !important;
+        height: 180px !important;
+
+        aspect-ratio: 1 / 1 !important;
+
+        object-fit: cover !important;
+        object-position: center !important;
+
+        border-radius: 12px !important;
+    }
+
+    """
+
+    # ======================================
+    # 8. PDF.JS PREVIEW
+    # ======================================
+
+    HELPER = r"""
+    const _cache = {};
+
+    function F(p) {
+
+        const d = FILES[p];
+
+        if (!d) return p;
+
+        if (!p.toLowerCase().endsWith(".pdf")) {
+            return d;
+        }
+
+        if (!_cache[p]) {
+
+            const binary = atob(d.split(",")[1]);
+            const bytes = new Uint8Array(binary.length);
+
+            for (let i = 0; i < binary.length; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+
+            _cache[p] = URL.createObjectURL(
+                new Blob([bytes], {
+                    type: "application/pdf"
+                })
+            );
+        }
+
+        return _cache[p];
+    }
+
+
+    function buatPreviewPDF(p) {
+
+        const d = FILES[p];
+
+        if (!d) return "";
+
+        const base64 = d.split(",")[1];
+
+        return `
+        <!DOCTYPE html>
+        <html>
+        <head>
+
+            <meta charset="UTF-8">
+
+            <meta name="viewport"
+                  content="width=device-width, initial-scale=1">
+
+            <style>
+
+                * {
+                    box-sizing: border-box;
+                }
+
+                html, body {
+                    margin: 0;
+                    padding: 0;
+                    width: 100%;
+                    height: 100%;
+                    background: #eeeeee;
+                    font-family: Arial, sans-serif;
+                }
+
+                body {
+                    overflow-y: auto;
+                    overflow-x: hidden;
+                    padding: 10px;
+                }
+
+                #pages {
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    gap: 12px;
+                    width: 100%;
+                }
+
+                canvas {
+                    display: block;
+                    max-width: 100%;
+                    height: auto;
+                    background: white;
+                    box-shadow: 0 2px 6px rgba(0,0,0,.15);
+                }
+
+                #loading {
+                    text-align: center;
+                    padding: 20px;
+                    color: #555;
+                }
+
+            </style>
+
+        </head>
+
+        <body>
+
+            <div id="loading">Memuat sertifikat...</div>
+            <div id="pages"></div>
+
+            <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"><\/script>
+
+            <script>
+
+            (async function() {
+
+                try {
+
+                    if (!window.pdfjsLib) {
+                        throw new Error("PDF.js tidak tersedia");
+                    }
+
+                    pdfjsLib.GlobalWorkerOptions.workerSrc =
+                        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+                    const binary = atob("__PDF_DATA__");
+                    const bytes = new Uint8Array(binary.length);
+
+                    for (let i = 0; i < binary.length; i++) {
+                        bytes[i] = binary.charCodeAt(i);
+                    }
+
+                    const pdf = await pdfjsLib.getDocument({
+                        data: bytes
+                    }).promise;
+
+                    const container = document.getElementById("pages");
+
+                    document.getElementById("loading").remove();
+
+                    for (let i = 1; i <= pdf.numPages; i++) {
+
+                        const page = await pdf.getPage(i);
+
+                        const original = page.getViewport({
+                            scale: 1
+                        });
+
+                        const width = container.clientWidth - 4;
+
+                        const scale = width / original.width;
+
+                        const viewport = page.getViewport({
+                            scale: Math.min(scale, 1.5)
+                        });
+
+                        const canvas = document.createElement("canvas");
+
+                        canvas.width = viewport.width;
+                        canvas.height = viewport.height;
+
+                        canvas.style.width = "100%";
+                        canvas.style.height = "auto";
+
+                        container.appendChild(canvas);
+
+                        await page.render({
+                            canvasContext: canvas.getContext("2d"),
+                            viewport: viewport
+                        }).promise;
+                    }
+
+                } catch (error) {
+
+                    console.error(error);
+
+                    document.getElementById("loading").innerText =
+                        "Preview gagal dimuat. Silakan buka sertifikat di tab baru.";
+                }
+
+            })();
+
+            <\/script>
+
+        </body>
+        </html>
+        `.replace("__PDF_DATA__", base64);
+    }
+
+
+    function tampilkanPDF(element, path) {
+
+        if (!element) return;
+
+        if (element.tagName === "IFRAME") {
+
+            element.removeAttribute("src");
+            element.srcdoc = buatPreviewPDF(path);
+
+        } else {
+
+            element.src = F(path);
+        }
+    }
+
+
+    """
+
+    # ======================================
+    # 9. MEMPERBAIKI JAVASCRIPT ASLI
+    # ======================================
 
     js = re.sub(
         r'img\.src\s*=\s*d\.img\s*;',
@@ -385,102 +417,75 @@ def bangun_halaman():
         js
     )
 
-
-    # --------------------------------------
-    # 4. MEMPERBAIKI PREVIEW PDF
-    # --------------------------------------
-
-    # PDF ditampilkan menggunakan srcdoc
-    # pada iframe yang sudah ada.
-    # Tidak menambahkan kotak preview baru.
-
     js = re.sub(
         r'pdf\.src\s*=\s*d\.img\s*;',
-        'pdf.srcdoc = buatPreviewPDF(d.img);',
+        'tampilkanPDF(pdf, d.img);',
         js
     )
 
-
-    # --------------------------------------
-    # 5. MEMPERBAIKI TOMBOL BUKA SERTIFIKAT
-    # --------------------------------------
-
     js = re.sub(
-        r'\$\(["\']#mLink["\']\)\.href\s*=\s*d\.img\s*;',
+        r"""\$\(['"]#mLink['"]\)\.href\s*=\s*d\.img\s*;""",
         "$('#mLink').href = F(d.img);",
         js
     )
 
+    # ======================================
+    # 10. MEMASUKKAN CSS
+    # ======================================
 
-    # --------------------------------------
-    # 6. MEMASUKKAN JAVASCRIPT
-    # --------------------------------------
+    style_tag = f"<style>\n{css}\n</style>"
 
-    script_baru = f"""
-    <script>
+    html, jumlah_css = re.subn(
+        r'<link[^>]+href=["\']style\.css["\'][^>]*>',
+        lambda m: style_tag,
+        html,
+        count=1,
+        flags=re.IGNORECASE
+    )
 
-    {kamus}
+    if jumlah_css == 0:
+        html = html.replace(
+            "</head>",
+            style_tag + "\n</head>"
+        )
 
-    {HELPER}
+    # ======================================
+    # 11. MEMASUKKAN JAVASCRIPT
+    # ======================================
 
-    </script>
+    kamus = "const FILES = " + json.dumps(files) + ";"
 
-    <script>
-    {js}
-    </script>
-    """
-
-
-    pola_js = (
-        r'<script[^>]+src=["\']script\.js["\'][^>]*>'
-        r'\s*</script>'
+    script_baru = (
+        "<script>\n"
+        + kamus
+        + "\n"
+        + HELPER
+        + "\n"
+        + "</script>\n"
+        + "<script>\n"
+        + js
+        + "\n</script>"
     )
 
     html, jumlah_js = re.subn(
-        pola_js,
+        r'<script[^>]+src=["\']script\.js["\'][^>]*>\s*</script>',
         lambda m: script_baru,
         html,
-        count=1
+        count=1,
+        flags=re.IGNORECASE
     )
 
     if jumlah_js == 0:
-
         html = html.replace(
             "</body>",
             script_baru + "\n</body>"
         )
 
-
-    # --------------------------------------
-    # 7. MENANAM GAMBAR BIASA
-    # --------------------------------------
-
-    def ganti_src(match):
-
-        path = match.group(1)
-
-        if os.path.isfile(path):
-
-            return (
-                'src="'
-                + data_uri(path)
-                + '"'
-            )
-
-        return match.group(0)
-
-
-    html = re.sub(
-        r'src=["\'](gambar/[^"\']+)["\']',
-        ganti_src,
-        html
-    )
-
     return html
 
 
 # ==========================================
-# MENAMPILKAN WEBSITE
+# 12. MENAMPILKAN WEBSITE
 # ==========================================
 
 try:
@@ -495,6 +500,4 @@ try:
 
 except Exception as e:
 
-    st.error(
-        f"Gagal menampilkan CV Digital: {e}"
-    )
+    st.error(f"Gagal menampilkan CV Digital: {e}")
