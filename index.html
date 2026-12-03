@@ -1,0 +1,135 @@
+
+
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Digital CV – Lisa Afrinanda</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- NAVBAR -->
+<header class="topbar">
+  <b>LA.</b>
+  <nav>
+    <a href="#home">Home</a><a href="#about">About Me</a><a href="#education">Education</a>
+    <a href="#skills">Skills</a><a href="#experience">Experience</a><a href="#portfolio">Portfolio</a><a href="#contact">Contact Me</a>
+  </nav>
+  <button id="themeBtn" aria-label="Ganti tema">◐</button> <!-- FITUR 1: mode gelap/terang -->
+</header>
+
+<main>
+<!-- 1. HOME -->
+<section id="home" class="hero">
+  <div>
+    <p>Halo, saya</p>
+    <h1>Lisa Afrinanda</h1>
+    <p class="typing"><span id="typed"></span>|</p> <!-- FITUR 2: efek mengetik -->
+    <p>Mahasiswa Teknologi Informasi, Universitas Teuku Umar. Suka membuat program dan menulis puisi.</p>
+    <a class="btn" href="#portfolio">Lihat karya saya</a>
+  </div>
+  <img class="foto" src="gambar/lisa.jpeg" alt="Foto Lisa Afrinanda">
+</section>
+
+<!-- 2. ABOUT ME -->
+<section id="about">
+  <h2>About Me</h2>
+  <p>Saya Lisa Afrinanda (NIM 2305903040021), mahasiswa Teknologi Informasi, Fakultas Teknik, Universitas Teuku Umar, Meulaboh. Saya suka menulis puisi dan pernah meraih juara lomba puisi. Saya juga mengikuti pelatihan Python dan kerja praktik di PT Agrabudi.</p>
+  <dl class="bio">
+    <dt>Nama</dt><dd>Lisa Afrinanda</dd>
+    <dt>NIM</dt><dd>2305903040021</dd>
+    <dt>Tempat, tanggal lahir</dt><dd>Meulaboh, 10 April 2005</dd>
+    <dt>Jenis kelamin</dt><dd>Perempuan</dd>
+    <dt>Pekerjaan</dt><dd>Mahasiswa</dd>
+  </dl>
+</section>
+
+<!-- 3. EDUCATION -->
+<section id="education">
+  <h2>Education</h2>
+  <ul class="list">
+    <li><b>S1 Teknologi Informasi</b> – Universitas Teuku Umar (2023 – sekarang)</li>
+    <li><b>SMA Negeri 2 Meulaboh</b></li>
+    <li><b>SMP Negeri 3 Meulaboh</b></li>
+    <li><b>SD Negeri 12 Meulaboh</b></li>
+  </ul>
+</section>
+
+<!-- 4. SKILLS -->
+<section id="skills">
+  <h2>Skills</h2>
+  <div class="skill">HTML 80%<div class="bar"><i data-level="80"></i></div></div> <!-- FITUR 3: bar skill beranimasi -->
+  <div class="skill">CSS 70%<div class="bar"><i data-level="70"></i></div></div>
+  <div class="skill">Python 70%<div class="bar"><i data-level="70"></i></div></div>
+  <div class="skill">JavaScript 50%<div class="bar"><i data-level="50"></i></div></div>
+  <div class="skill">Menulis Puisi 90%<div class="bar"><i data-level="90"></i></div></div>
+</section>
+
+<!-- 5. EXPERIENCE & ACHIEVEMENT -->
+<section id="experience">
+  <h2>Experience &amp; Achievement</h2>
+  <ul class="list">
+    <li><b>Kerja Praktik di PT Agrabudi</b> (2026)</li>
+    <li><b>Juara Lomba Puisi</b></li>
+    <li><b>Sertifikat Pelatihan Python</b></li>
+    <li><b>Sertifikat DQLab: Introduction to Data Science with R</b></li>
+    <li><b>Sertifikat DQLab: Data Science Fundamental</b></li>
+  </ul>
+</section>
+
+<!-- 6. PORTFOLIO -->
+<section id="portfolio">
+  <h2>Portfolio</h2>
+  <!-- FITUR 4: filter kategori -->
+  <div class="filters">
+    <button class="chip on" data-f="all">Semua</button><button class="chip" data-f="python">Python</button>
+    <button class="chip" data-f="datascience">Data Science</button><button class="chip" data-f="lainnya">Lainnya</button>
+  </div>
+  <!-- FITUR 5: klik kartu membuka detail + sertifikat (data-img) -->
+  <div class="grid">
+    <article class="card" data-cat="python" data-img="gambar/sertifikat-python.PNG" data-title="Pelatihan Python" data-desc="Sertifikat pelatihan pemrograman Python.">
+      <h3>Pelatihan Python</h3><button>Lihat detail</button></article>
+    <article class="card" data-cat="datascience" data-img="gambar/sertifikat-r.pdf" data-title="Introduction to Data Science with R" data-desc="Kelas DQLab. ID sertifikat: #DQLABBGINRRCLLTJ. Atas nama Lisa Afrinanda.">
+      <h3>Introduction to Data Science with R</h3><button>Lihat detail</button></article>
+    <article class="card" data-cat="datascience" data-img="gambar/sertifikat-ds.pdf" data-title="Data Science Fundamental" data-desc="Kelas DQLab. Atas nama Lisa Afrinanda.">
+      <h3>Data Science Fundamental</h3><button>Lihat detail</button></article>
+    <article class="card" data-cat="lainnya" data-img="gambar/sertifikat-lain.pdf" data-title="Sertifikat Lainnya" data-desc="Sertifikat dan penghargaan lain yang pernah saya peroleh.">
+      <h3>Sertifikat Lainnya</h3><button>Lihat detail</button></article>
+  </div>
+</section>
+
+<!-- 7. CONTACT ME -->
+<section id="contact">
+  <h2>Contact Me</h2>
+  <p>Email: <a href="mailto:lisaafrinanda@gmail.com">lisaafrinanda@gmail.com</a> · Meulaboh, Aceh Barat</p>
+  <!-- FITUR 6: validasi form -->
+  <form id="form" novalidate>
+    <input id="nama" placeholder="Nama">
+    <input id="email" placeholder="Email">
+    <textarea id="pesan" rows="3" placeholder="Pesan"></textarea>
+    <button class="btn">Kirim pesan</button>
+    <p id="status"></p>
+  </form>
+</section>
+</main>
+
+<footer>© 2026 Lisa Afrinanda · Teknologi Informasi, Universitas Teuku Umar</footer>
+
+<!-- Modal detail -->
+<div id="modal" hidden>
+  <div class="box">
+    <button id="tutup" aria-label="Tutup">✕</button>
+    <h3 id="mTitle"></h3><img id="mImg" alt="" hidden><iframe id="mPdf" hidden></iframe><p id="mDesc"></p>
+    <a id="mLink" href="#" target="_blank" hidden>Buka sertifikat di tab baru</a>
+  </div>
+</div>
+
+<!-- FITUR 7: tombol kembali ke atas -->
+<button id="toTop" aria-label="Kembali ke atas" hidden>↑</button>
+
+<script src="script.js"></script>
+</body>
+</html>

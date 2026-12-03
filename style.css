@@ -1,0 +1,54 @@
+:root{--bg:#EDF3F5;--card:#fff;--ink:#0E2A33;--sea:#0B5565;--sand:#F0B43C}
+[data-theme=dark]{--bg:#0A2229;--card:#103540;--ink:#E7F1F3;--sea:#5CC2D6}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{background:var(--bg);color:var(--ink);font:1rem/1.6 system-ui,sans-serif}
+a{color:var(--sea)}
+section{max-width:960px;margin:auto;padding:90px 20px 10px}
+h2{margin-bottom:18px;border-bottom:3px solid var(--sand);display:inline-block}
+.topbar{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 20px;background:var(--bg);border-bottom:1px solid #8884}
+nav{display:flex;flex-wrap:wrap;gap:12px}
+nav a{text-decoration:none;color:var(--ink)}
+#themeBtn{border:1px solid #8886;background:var(--card);color:var(--ink);border-radius:50%;width:36px;height:36px;cursor:pointer}
+.hero{min-height:100vh;display:grid;grid-template-columns:1.3fr 1fr;gap:30px;align-items:center}
+.hero h1{font-size:clamp(2.2rem,6vw,4rem)}
+.typing{color:var(--sea);font-weight:700;margin:6px 0}
+.btn{display:inline-block;margin-top:14px;padding:10px 20px;background:var(--sand);color:#1b1500;border:0;border-radius:8px;font-weight:700;text-decoration:none;cursor:pointer}
+.foto{width:min(280px,80%);aspect-ratio:4/5;object-fit:cover;justify-self:center;border-radius:140px 140px 20px 20px;background:var(--sea);box-shadow:10px 10px 0 var(--sand)}
+.list{padding-left:20px;display:grid;gap:8px}
+.skill{max-width:600px;margin-bottom:12px;font-weight:700}
+.bar{height:10px;background:#8883;border-radius:9px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;width:0;background:var(--sea);transition:width 1.2s}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.chip{padding:6px 16px;border-radius:99px;border:1px solid #8886;background:var(--card);color:var(--ink);cursor:pointer}
+.chip.on{background:var(--sea);color:var(--bg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+.card{background:var(--card);border-radius:12px;padding:16px;display:grid;gap:10px;border-top:5px solid var(--sand)}
+.card.hide{display:none}
+.card button{justify-self:start;border:0;background:none;color:var(--sea);font-weight:700;text-decoration:underline;cursor:pointer}
+form{display:grid;gap:10px;max-width:480px;margin-top:14px}
+input,textarea{padding:10px;border:1.5px solid #8886;border-radius:8px;background:var(--card);color:var(--ink);font:inherit}
+.bad{border-color:#D6453D}
+#status{font-weight:700}
+footer{text-align:center;padding:40px 20px;opacity:.7}
+#modal{position:fixed;inset:0;background:#0008;display:grid;place-items:center;z-index:10;padding:16px}
+#modal[hidden]{display:none}
+.box{background:var(--card);border-radius:14px;padding:24px;max-width:460px;max-height:90vh;overflow:auto;position:relative}
+.box h3{margin-bottom:10px;padding-right:36px}
+#tutup{position:absolute;top:10px;right:10px;border:0;background:none;color:var(--ink);font-size:1.2rem;cursor:pointer}
+#mImg{width:100%;max-height:60vh;object-fit:contain;margin-bottom:10px;border-radius:8px}
+#mImg[hidden]{display:none}
+@media(max-width:700px){.hero{grid-template-columns:1fr}.foto{order:-1}}
+#toTop{position:fixed;right:20px;bottom:20px;width:46px;height:46px;border-radius:50%;border:0;background:var(--sand);color:#1b1500;font-size:1.3rem;cursor:pointer;z-index:5}
+#toTop[hidden]{display:none}
+#mPdf{width:100%;height:60vh;border:0;margin-bottom:10px;border-radius:8px}
+#mPdf[hidden]{display:none}
+.box:has(#mPdf:not([hidden])){width:min(92vw,720px)}
+#mLink{font-weight:700}
+#mLink[hidden]{display:none}
+nav a{padding:6px 12px;border-radius:8px;transition:background .2s}
+nav a:hover{background:#8883}
+nav a.active{background:var(--sand);color:#1b1500;font-weight:700}
+.bio{display:grid;grid-template-columns:max-content 1fr;gap:6px 20px;margin-top:16px;background:var(--card);padding:16px 20px;border-radius:12px;border-left:5px solid var(--sand)}
+.bio dt{font-weight:700}
+@media(max-width:500px){.bio{grid-template-columns:1fr}.bio dd{margin-bottom:6px}}
