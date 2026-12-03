@@ -207,77 +207,79 @@ async function tampilkanPDF(element, path) {
 # Lapisan tampilan baru + foto profil persegi panjang
 EXTRA = r"""
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 
 <style>
 :root{
-  --ink:#1f1b2e; --accent:#7c3aed; --accent2:#ec4899; --soft:#faf7ff;
+  --navy:#0b1f3a; --navy2:#16325c; --yellow:#facc15; --yellow2:#f5b700; --cream:#fffdf5;
 }
 html{scroll-behavior:smooth}
 body{
-  font-family:'Plus Jakarta Sans',sans-serif !important;
-  color:var(--ink) !important;
-  background:
-    radial-gradient(900px 500px at 8% -5%, rgba(124,58,237,.14), transparent 60%),
-    radial-gradient(800px 500px at 100% 10%, rgba(236,72,153,.12), transparent 60%),
-    var(--soft) !important;
+  font-family:'Poppins',sans-serif !important;
+  color:var(--navy) !important;
+  background:var(--cream) !important;
+  max-width:1100px !important;
+  margin:0 auto !important;
+  padding-left:24px !important;
+  padding-right:24px !important;
+  box-sizing:border-box;
 }
-h1,h2,h3{font-family:'Playfair Display',serif !important; letter-spacing:.2px}
-h1{
-  background:linear-gradient(90deg,var(--accent),var(--accent2));
-  -webkit-background-clip:text; background-clip:text;
-  -webkit-text-fill-color:transparent;
-}
+h1,h2,h3{font-family:'Poppins',sans-serif !important; color:var(--navy) !important; font-weight:700}
 h2{position:relative; padding-bottom:10px}
 h2::after{
   content:""; position:absolute; left:0; bottom:0;
-  width:56px; height:4px; border-radius:4px;
-  background:linear-gradient(90deg,var(--accent),var(--accent2));
+  width:56px; height:4px; border-radius:4px; background:var(--yellow);
 }
 
-/* kartu / blok konten */
-.card,[class*="card"],[class*="item"],[class*="box"]{
-  background:rgba(255,255,255,.72) !important;
-  backdrop-filter:blur(10px);
-  border:1px solid rgba(124,58,237,.12) !important;
-  border-radius:18px !important;
-  box-shadow:0 10px 30px rgba(76,29,149,.08) !important;
-  transition:transform .25s ease, box-shadow .25s ease;
-}
-.card:hover,[class*="card"]:hover,[class*="item"]:hover{
-  transform:translateY(-4px);
-  box-shadow:0 18px 40px rgba(76,29,149,.16) !important;
-}
-
-/* tombol & link */
-button,.btn,[class*="btn"]{
-  background:linear-gradient(135deg,var(--accent),var(--accent2)) !important;
-  color:#fff !important; border:none !important;
-  border-radius:999px !important; padding:10px 22px;
-  font-weight:600; cursor:pointer;
-  box-shadow:0 8px 20px rgba(124,58,237,.3);
+/* kartu */
+.card,[class*="card"]{
+  background:#fff !important;
+  border:1px solid rgba(11,31,58,.10) !important;
+  border-left:5px solid var(--yellow) !important;
+  border-radius:14px !important;
+  box-shadow:0 6px 18px rgba(11,31,58,.08) !important;
   transition:transform .2s ease, box-shadow .2s ease;
 }
-button:hover,.btn:hover,[class*="btn"]:hover{
-  transform:translateY(-2px);
-  box-shadow:0 12px 26px rgba(124,58,237,.4);
+.card:hover,[class*="card"]:hover{
+  transform:translateY(-3px);
+  box-shadow:0 12px 26px rgba(11,31,58,.14) !important;
 }
-a{color:var(--accent)}
 
-/* foto profil persegi panjang */
+/* tombol */
+button,.btn,[class*="btn"]{
+  background:var(--yellow) !important;
+  color:var(--navy) !important; border:none !important;
+  border-radius:10px !important; padding:10px 22px;
+  font-weight:600; cursor:pointer;
+  transition:transform .2s ease, background .2s ease;
+}
+button:hover,.btn:hover,[class*="btn"]:hover{
+  background:var(--yellow2) !important;
+  transform:translateY(-2px);
+}
+a{color:var(--navy2)}
+
+/* foto profil persegi panjang, ukuran sedang */
+.foto-rect-wrap{
+  width:100% !important;
+  max-width:260px !important;
+  height:auto !important;
+  aspect-ratio:4/5 !important;
+  border-radius:14px !important;
+  overflow:hidden;
+  margin-left:auto; margin-right:auto;
+}
 .foto-rect{
-  border-radius:18px !important;
+  width:100% !important;
+  height:100% !important;
+  max-width:260px;
+  aspect-ratio:4/5 !important;
   object-fit:cover !important;
   object-position:center top !important;
-  aspect-ratio:3/4 !important;
-  box-shadow:0 18px 40px rgba(76,29,149,.25);
-  border:4px solid #fff !important;
-}
-.foto-rect-wrap{
-  border-radius:18px !important;
-  aspect-ratio:3/4 !important;
-  height:auto !important;
-  overflow:hidden;
+  border-radius:14px !important;
+  border:4px solid var(--yellow) !important;
+  box-shadow:0 10px 24px rgba(11,31,58,.25);
+  box-sizing:border-box;
 }
 </style>
 
@@ -286,14 +288,12 @@ window.addEventListener('load', () => {
   setTimeout(() => {
     const bulat = s => /50%/.test(s) || parseFloat(s) >= 40;
     document.querySelectorAll('img').forEach(img => {
-      if (img.getBoundingClientRect().width < 80) return;   // abaikan ikon kecil
+      if (img.getBoundingClientRect().width < 80) return;
       const p = img.parentElement;
       const cs = getComputedStyle(img).borderRadius;
       const ps = p ? getComputedStyle(p).borderRadius : '0';
       if (bulat(cs) || bulat(ps)) {
         img.classList.add('foto-rect');
-        img.style.width = '100%';
-        img.style.height = '100%';
         if (p && bulat(ps)) p.classList.add('foto-rect-wrap');
       }
     });
@@ -417,14 +417,10 @@ def bangun_halaman():
 
 
 # 7. Menampilkan halaman CV Digital
-try:
-    halaman = bangun_halaman()
+halaman = bangun_halaman()
 
-    components.html(
-        halaman,
-        height=900,
-        scrolling=True
-    )
-
-except Exception as e:
-    st.error(f"Gagal menampilkan CV Digital: {e}")
+components.html(
+    halaman,
+    height=900,
+    scrolling=True
+)
