@@ -1,103 +1,73 @@
-import datetime as dt
+import base64
+import mimetypes
 import os
+import re
 
-import altair as alt
-import pandas as pd
 import streamlit as st
+import streamlit.components.v1 as components
 
 st.set_page_config(page_title="My Digital CV – Lisa Afrinanda", page_icon="🎓", layout="wide")
+# Hilangkan jarak/header bawaan Streamlit supaya website tampil penuh
+st.markdown("""
+<style>
+.block-container{padding:0 !important; max-width:100% !important}
+header[data-testid="stHeader"], footer{display:none}
+</style>
+""", unsafe_allow_html=True)
 
-# ---------- Data pribadi (ubah di sini) ----------
-NAMA = "Lisa Afrinanda"
-NIM = "2305903040021"
-LAHIR = dt.date(2005, 4, 10)
-FOTO = "gambar/lisa.jpeg"
 
-skills = pd.DataFrame({
-    "Skill": ["HTML", "CSS", "Python", "JavaScript", "Menulis Puisi"],
-    "Level": [80, 70, 70, 50, 90],
-})
+def baca(path):
+    with open(path, encoding="utf-8") as f:
+        return f.read()
 
-pendidikan = pd.DataFrame({
-    "Jenjang": ["S1 Teknologi Informasi", "SMA Negeri 2 Meulaboh", "SMP Negeri 3 Meulaboh", "SD Negeri 12 Meulaboh"],
-    "Lokasi": ["Universitas Teuku Umar, Meulaboh", "Meulaboh", "Meulaboh", "Meulaboh"],
-})
 
-sertifikat = pd.DataFrame({
-    "Sertifikat": ["Pelatihan Python", "Introduction to Data Science with R (DQLab)", "Data Science Fundamental (DQLab)", "Juara Lomba Puisi"],
-    "Kategori": ["Python", "Data Science", "Data Science", "Puisi"],
-    "File": ["gambar/sertifikat-python.PNG", "gambar/sertifikat-r.pdf", "gambar/sertifikat-ds.pdf", ""],
-})
+def data_uri(path):
+    mime = mimetypes.guess_type(path)[0] or "application/octet-stream"
+    with open(path, "rb") as f:
+        return f"data:{mime};base64," + base64.b64encode(f.read()).decode()
 
-# ---------- Sidebar: navigasi + filter ----------
-st.sidebar.title("Menu")
-bagian = st.sidebar.radio("Pilih bagian", ["Home", "About Me", "Education", "Skills", "Experience & Achievement", "Portfolio", "Contact Me"])
 
-# ---------- Isi tiap bagian ----------
-if bagian == "Home":
-    kiri, kanan = st.columns([2, 1])
-    with kiri:
-        st.caption("Halo, saya")
-        st.title(NAMA)
-        st.subheader("Mahasiswa Teknologi Informasi")
-        st.write("Universitas Teuku Umar. Suka membuat program dan menulis puisi.")
-    with kanan:
-        if os.path.exists(FOTO):
-            st.image(FOTO, use_container_width=True)
+# Fungsi F() di JavaScript: ubah path file (gambar/xxx) menjadi data yang sudah ditanam.
+HELPER = """
+const _cache = {};
+function F(p){
+  const d = FILES[p]; if(!d) return p;
+  if(!p.toLowerCase().endsWith('.pdf')) return d;
+  if(!_cache[p]){
+    const bin = atob(d.split(',')[1]), u = new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++) u[i] = bin.charCodeAt(i);
+    _cache[p] = URL.createObjectURL(new Blob([u], {type:'application/pdf'}));
+  }
+  return _cache[p];
+}
+"""
 
-elif bagian == "About Me":
-    st.header("About Me")
-    umur = (dt.date.today() - LAHIR).days // 365
-    st.write("Mahasiswa Teknologi Informasi, Fakultas Teknik, Universitas Teuku Umar, Meulaboh. "
-             "Suka menulis puisi, mengikuti pelatihan Python, dan menjalani kerja praktik di PT Agrabudi.")
-    c1, c2, c3 = st.columns(3)
-    c1.metric("NIM", NIM)
-    c2.metric("Umur", f"{umur} tahun")
-    c3.metric("Pekerjaan", "Mahasiswa")
-    st.write(f"**Tempat, tanggal lahir:** Meulaboh, {LAHIR.strftime('%d-%m-%Y')}  \n**Jenis kelamin:** Perempuan")
 
-elif bagian == "Education":
-    st.header("Education")
-    st.dataframe(pendidikan, hide_index=True, use_container_width=True)
+def bangun_halaman():
+    html, css, js = baca("index.html"), baca("style.css"), baca("script.js")
 
-elif bagian == "Skills":
-    st.header("Skills")
-    pilih = st.multiselect("Tampilkan skill", skills["Skill"], default=list(skills["Skill"]))
-    data = skills[skills["Skill"].isin(pilih)]
-    grafik = alt.Chart(data).mark_bar().encode(
-        x=alt.X("Level:Q", scale=alt.Scale(domain=[0, 100]), title="Tingkat (%)"),
-        y=alt.Y("Skill:N", sort="-x", title=None),
-        tooltip=["Skill", "Level"],
-    )
-    st.altair_chart(grafik, use_container_width=True)
+    # 1) Tanam CSS (sama persis dengan style.css)
+    html = html.replace('<link rel="stylesheet" href="style.css">', f"<style>{css}</style>")
 
-elif bagian == "Experience & Achievement":
-    st.header("Experience & Achievement")
-    st.markdown("- **Kerja Praktik di PT Agrabudi** (2026)\n- **Juara Lomba Puisi**\n- **Sertifikat Pelatihan Python**\n"
-                "- **Sertifikat DQLab:** Introduction to Data Science with R\n- **Sertifikat DQLab:** Data Science Fundamental")
+    # 2) Kumpulkan file yang dipakai di data-img (sertifikat) lalu tanam sebagai data
+    files = {}
+    for p in re.findall(r'data-img="([^"]+)"', html):
+        if os.path.exists(p):
+            files[p] = data_uri(p)
+    import json
+    kamus = "const FILES = " + json.dumps(files) + ";"
 
-elif bagian == "Portfolio":
-    st.header("Portfolio")
-    kategori = st.selectbox("Filter kategori", ["Semua"] + sorted(sertifikat["Kategori"].unique()))
-    data = sertifikat if kategori == "Semua" else sertifikat[sertifikat["Kategori"] == kategori]
-    for _, baris in data.iterrows():
-        with st.expander(baris["Sertifikat"]):
-            st.write(f"Kategori: {baris['Kategori']}")
-            if baris["File"] and os.path.exists(baris["File"]):
-                with open(baris["File"], "rb") as f:
-                    st.download_button("Unduh sertifikat", f, file_name=os.path.basename(baris["File"]), key=baris["Sertifikat"])
-            else:
-                st.caption("File sertifikat belum ditemukan di folder gambar.")
+    # 3) Ubah script.js: pakai F() saat membuka gambar/PDF
+    js = (js.replace("img.src = d.img;", "img.src = F(d.img);")
+            .replace("pdf.src = d.img;", "pdf.src = F(d.img);")
+            .replace("$('#mLink').href = d.img;", "$('#mLink').href = F(d.img);"))
+    html = html.replace('<script src="script.js"></script>', f"<script>{kamus}{HELPER}{js}</script>")
 
-elif bagian == "Contact Me":
-    st.header("Contact Me")
-    st.write("Email: lisaafrinanda@gmail.com · Meulaboh, Aceh Barat")
-    with st.form("kontak"):
-        nama = st.text_input("Nama")
-        email = st.text_input("Email")
-        pesan = st.text_area("Pesan")
-        if st.form_submit_button("Kirim pesan"):
-            if len(nama.strip()) < 3 or "@" not in email or len(pesan.strip()) < 10:
-                st.error("Periksa isian: nama min. 3 huruf, email valid, pesan min. 10 huruf.")
-            else:
-                st.success("Terima kasih, pesan terkirim.")
+    # 4) Tanam gambar biasa (foto) yang ditulis di atribut src="gambar/..."
+    def ganti_src(m):
+        p = m.group(1)
+        return f'src="{data_uri(p)}"' if os.path.exists(p) else m.group(0)
+    return re.sub(r'src="(gambar/[^"]+)"', ganti_src, html)
+
+
+components.html(bangun_halaman(), height=900, scrolling=True)
